@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Casino Prison Break</title>
+  <style>
+    :root {
+      --gold: #f1c40f;
+      --dark-gold: #b7950b;
+      --danger: #e74c3c;
+    }
+
+    body {
+      margin: 0;
+      background: #1a1a1a;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: white;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* --- Top Bar --- */
+    .top-bar {
+      position: absolute;
+      top: 0; width: 100%;
+      height: 60px;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px;
+      box-sizing: border-box;
+      z-index: 200;
+      border-bottom: 2px solid var(--gold);
+    }
+
+    /* --- Écran de Sélection --- */
+    #main-menu {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: radial-gradient(circle, #2c3e50 0%, #000000 100%);
+    }
+
+    .menu-title {
+      font-size: 3.5em;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      text-shadow: 0 0 20px var(--gold);
+      text-align: center;
+      animation: glow 2s infinite alternate;
+    }
+
+    .menu-subtitle {
+      font-size: 1.2em;
+      color: var(--gold);
+      margin-bottom: 40px;
+      letter-spacing: 2px;
+    }
+
+    @keyframes glow { from { text-shadow: 0 0 10px var(--gold); } to { text-shadow: 0 0 30px #fff; } }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 220px);
+      gap: 25px;
+    }
+
+    .game-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 25px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .game-card:hover {
+      transform: scale(1.1) rotate(2deg);
+      background: var(--gold);
+      color: black;
+    }
+
+    /* --- Structure des Jeux --- */
+    .game-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .back-btn {
+      position: absolute;
+      top: 80px; left: 20px;
+      padding: 10px 20px;
+      background: #333; color: white;
+      border: 1px solid var(--gold);
+      border-radius: 5px; cursor: pointer;
+      z-index: 100;
+    }
+
+    .game-layout {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 60px;
+      margin-top: 40px;
+    }
+
+    .betting-panel {
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+      text-align: center;
+      width: 280px;
+      color: #2c3e50;
+    }
+
+    .message-box {
+      background: #ecf0f1;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-weight: bold;
+      min-height: 50px;
+      display: flex;
+      align-items: center; justify-content: center;
+    }
+
+    .bet-btn {
+      padding: 12px;
+      border: none; border-radius: 8px;
+      color: white; cursor: pointer;
+      font-weight: bold; margin: 4px;
+      transition: 0.2s;
+    }
+    .bet-btn.active { transform: scale(1.1); box-shadow: 0 0 15px rgba(0,0,0,0.4); border: 2px solid #000; }
+
+    .action-btn {
+      width: 100%;
+      padding: 18px;
+      background: #27ae60;
+      color: white;
+      border: none; border-radius: 10px;
+      font-weight: bold; cursor: pointer;
+      font-size: 1.2em;
+      box-shadow: 0 5px 0 #1e8449;
+    }
+    .action-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1e8449; }
+
+    /* --- PILE OU FACE --- */
+    #coin {
+      width: 150px;
+      height: 150px;
+      background: var(--gold);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3em;
+      color: #000;
+      border: 8px solid var(--dark-gold);
+      transition: transform 1s ease-out;
+    }
+    .flip-anim { animation: coin-flip 0.5s infinite; }
+    @keyframes coin-flip {
+      0% { transform: rotateX(0deg); }
+      100% { transform: rotateX(360deg); }
+    }
+
+    /* --- SLOTS --- */
+    .slots-container {
+      display: flex;
+      gap: 15px;
+      background: #1a1a1a;
+      padding: 20px;
+      border-radius: 15px;
+      border: 5px solid var(--gold);
+    }
+    .slot-reel {
+      width: 100px; height: 100px;
+      background: white;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3.5em;
+      overflow: hidden;
+    }
+
+    .jackpot-flash { animation: flash 0.5s 3; }
+    @keyframes flash { 50% { background: var(--gold); } }
+
+    #bankrupt-overlay {
+      display: none;
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9);
+      z-index: 300;
+      flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+
+    .wheel { position: relative; }
+    .arrow {
+      width: 0; height: 0;
+      border: 10px solid transparent; border-top: 15px solid red;
+      position: absolute; left: 50%; top: -5px;
+      transform: translateX(-50%); z-index: 20;
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div style="font-size: 1.8em;">💰 <span id="main-balance">1000</span> €</div>
+</div>
+
+<div id="main-menu">
+  <h1 class="menu-title">CASINO SORTIE DE PRISON</h1>
+  <div class="menu-subtitle">Mise ton pécule de fin de peine</div>
+  <div class="game-grid">
+    <div class="game-card" onclick="launchGame('roulette', '#c0392b')">
+      <h2>🎡</h2><h3>Roulette</h3>
+    </div>
+    <div class="game-card" onclick="launchGame('slots', '#2c3e50')">
+      <h2>🏴‍☠️</h2><h3>Slots Dark</h3>
+    </div>
+    <div class="game-card" onclick="launchGame('dice', '#27ae60')">
+      <h2>🎲</h2><h3>Dés</h3>
+    </div>
+    <div class="game-card" onclick="launchGame('coin', '#2980b9')">
+      <h2>🪙</h2><h3>Pile ou Face</h3>
+    </div>
+  </div>
+</div>
+
+<div id="game-zone">
+  <button class="back-btn" onclick="goHome()">⬅ Retour</button>
+
+  <div id="roulette-screen" class="game-screen">
+    <div class="game-layout">
+      <div class="betting-panel">
+        <div class="message-box" id="msg-roulette">Misez sur une couleur !</div>
+        <div class="bet-types">
+          <button class="bet-btn" style="background:#c0392b" data-type="red">Rouge (x2)</button>
+          <button class="bet-btn" style="background:#2c3e50" data-type="black">Noir (x2)</button>
+        </div>
+        <input type="number" class="bet-amt" value="50" min="10">
+        <button class="action-btn" onclick="playRoulette()">LANCER</button>
+      </div>
+      <div class="wheel">
+        <div class="arrow"></div>
+        <img src="https://i.imgur.com/N01W3Ks.png" id="roulette-img" style="width:400px; transition:10s cubic-bezier(0.2, 1, 0.3, 1)">
+      </div>
+    </div>
+  </div>
+
+  <div id="slots-screen" class="game-screen">
+    <div class="game-layout">
+      <div class="betting-panel">
+        <div class="message-box" id="msg-slots">Tentez le Jackpot !</div>
+        <p>Mise fixe : 50€</p>
+        <button class="action-btn" onclick="playSlots()">TIRER LE LEVIER</button>
+      </div>
+      <div class="slots-container">
+        <div id="slot1" class="slot-reel">🏴‍☠️</div>
+        <div id="slot2" class="slot-reel">⚔️</div>
+        <div id="slot3" class="slot-reel">🔞</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dice-screen" class="game-screen">
+    <div class="game-layout">
+      <div class="betting-panel">
+        <div class="message-box" id="msg-dice">Pari sur la somme</div>
+        <div class="bet-types">
+          <button class="bet-btn" style="background:#3498db" data-type="small">Petit 2-6</button>
+          <button class="bet-btn" style="background:#9b59b6" data-type="big">Grand 8-12</button>
+        </div>
+        <input type="number" class="bet-amt" value="20">
+        <button class="action-btn" onclick="playDice()">LANCER</button>
+      </div>
+      <div style="display:flex; gap:20px;">
+        <div id="d1" style="width:80px; height:80px; background:white; color:black; font-size:3em; display:flex; align-items:center; justify-content:center; border-radius:10px;">?</div>
+        <div id="d2" style="width:80px; height:80px; background:white; color:black; font-size:3em; display:flex; align-items:center; justify-content:center; border-radius:10px;">?</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="coin-screen" class="game-screen">
+    <div class="game-layout">
+      <div class="betting-panel">
+        <div class="message-box" id="msg-coin">Pile ou Face ?</div>
+        <div class="bet-types">
+          <button class="bet-btn" style="background:#3498db" data-type="pile">PILE</button>
+          <button class="bet-btn" style="background:#e67e22" data-type="face">FACE</button>
+        </div>
+        <input type="number" class="bet-amt" value="50">
+        <button class="action-btn" onclick="playCoin()">LANCER</button>
+      </div>
+      <div id="coin">🪙</div>
+    </div>
+  </div>
+
+</div>
+
+<div id="bankrupt-overlay">
+  <h1 style="color:var(--gold); font-size:3em;">PLUS D'ARGENT ?</h1>
+  <p>La maison t'offre une seconde chance avant de retourner au trou.</p>
+  <button class="action-btn" onclick="claimBonus()" style="width:250px;">RECEVOIR 200€</button>
+</div>
+
+<script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js'></script>
+<script>
+  let balance = 1000;
+  let isPlaying = false;
+  let currentBetType = null;
+  let rRot = 0;
+  const icons = ['😵', '⚔️', '🔞', '🏴‍☠️'];
+
+  function updateUI() {
+    $('#main-balance').text(balance);
+    if(balance <= 0 && !isPlaying) {
+      $('#bankrupt-overlay').css('display', 'flex');
+    }
+  }
+
+  function launchGame(id, color) {
+    $('#main-menu').hide();
+    $('.game-screen').hide();
+    $(`#${id}-screen`).css({'display':'flex', 'background': color});
+    currentBetType = null;
+    $('.bet-btn').removeClass('active');
+  }
+
+  function goHome() {
+    if(isPlaying) return;
+    $('.game-screen').hide();
+    $('#main-menu').fadeIn();
+  }
+
+  function claimBonus() {
+    balance = 200;
+    $('#bankrupt-overlay').hide();
+    updateUI();
+  }
+
+  $('.bet-btn').click(function() {
+    if(isPlaying) return;
+    $(this).parent().find('.bet-btn').removeClass('active');
+    $(this).addClass('active');
+    currentBetType = $(this).data('type');
+  });
+
+  // LOGIQUE PILE OU FACE (RÉPARÉE)
+  function playCoin() {
+    let bet = parseInt($('#coin-screen .bet-amt').val());
+    if(isPlaying || !currentBetType || bet > balance) return;
+    
+    isPlaying = true; balance -= bet; updateUI();
+    $('#msg-coin').text("Lancement...");
+    $('#coin').addClass('flip-anim').text("?");
+
+    setTimeout(() => {
+      $('#coin').removeClass('flip-anim');
+      let result = Math.random() < 0.5 ? 'pile' : 'face';
+      $('#coin').text(result === 'pile' ? '🪙' : '👤');
+      
+      if(currentBetType === result) {
+        balance += bet * 2;
+        $('#msg-coin').text("GAGNÉ ! +" + (bet*2) + "€");
+      } else {
+        $('#msg-coin').text("PERDU... C'était " + result.toUpperCase());
+      }
+      isPlaying = false; updateUI();
+    }, 2000);
+  }
+
+  function playRoulette() {
+    let bet = parseInt($('#roulette-screen .bet-amt').val());
+    if(isPlaying || !currentBetType || bet > balance) return;
+    isPlaying = true; balance -= bet; updateUI();
+    $('#msg-roulette').text("La roue tourne...");
+    let spin = 3600 + Math.floor(Math.random() * 360);
+    rRot += spin;
+    $('#roulette-img').css('transform', `rotate(${rRot}deg)`);
+    setTimeout(() => {
+      let win = Math.random() < 0.48; // Presque 50%
+      if(win) {
+        balance += bet * 2;
+        $('#msg-roulette').text("GAGNÉ ! +" + (bet*2) + "€");
+      } else {
+        $('#msg-roulette').text("PERDU...");
+      }
+      isPlaying = false; updateUI();
+    }, 8000);
+  }
+
+  function playSlots() {
+    if(isPlaying || balance < 50) return;
+    isPlaying = true; balance -= 50; updateUI();
+    $('#msg-slots').text("Spinning...");
+    let intervals = [
+      setInterval(() => $('#slot1').text(icons[Math.floor(Math.random()*4)]), 100),
+      setInterval(() => $('#slot2').text(icons[Math.floor(Math.random()*4)]), 100),
+      setInterval(() => $('#slot3').text(icons[Math.floor(Math.random()*4)]), 100)
+    ];
+    setTimeout(() => clearInterval(intervals[0]), 1000);
+    setTimeout(() => clearInterval(intervals[1]), 1800);
+    setTimeout(() => {
+      clearInterval(intervals[2]);
+      let s1 = $('#slot1').text();
+      let s2 = $('#slot2').text();
+      let s3 = $('#slot3').text();
+      if(s1 === s2 && s2 === s3) {
+        balance += 1000;
+        $('#msg-slots').text("JACKPOT ! +1000€");
+        $('body').addClass('jackpot-flash');
+      } else if (s1 === s2 || s2 === s3 || s1 === s3) {
+        balance += 100;
+        $('#msg-slots').text("DUO ! +100€");
+      } else {
+        $('#msg-slots').text("MORT...");
+      }
+      isPlaying = false; updateUI();
+      setTimeout(() => $('body').removeClass('jackpot-flash'), 1500);
+    }, 2500);
+  }
+
+  function playDice() {
+    let bet = parseInt($('#dice-screen .bet-amt').val());
+    if(isPlaying || !currentBetType || bet > balance) return;
+    isPlaying = true; balance -= bet; updateUI();
+    setTimeout(() => {
+      let v1 = Math.floor(Math.random()*6)+1;
+      let v2 = Math.floor(Math.random()*6)+1;
+      $('#d1').text(v1); $('#d2').text(v2);
+      let sum = v1 + v2;
+      let won = (currentBetType === 'small' && sum <= 7) || (currentBetType === 'big' && sum > 7);
+      if(won) {
+        balance += bet * 2;
+        $('#msg-dice').text("BRAVO ! +" + (bet*2) + "€");
+      } else {
+        $('#msg-dice').text("PERDU (Somme: " + sum + ")");
+      }
+      isPlaying = false; updateUI();
+    }, 1000);
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
